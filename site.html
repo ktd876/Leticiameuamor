@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Para minha princesa 💗</title>
+  <style>
+    body{margin:0;font-family:Inter,Arial;background:#ffe6f2;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+    .fade{opacity:0;transition:opacity .45s ease}.fade.show{opacity:1}
+    .container{background:white;padding:24px;border-radius:16px;display:flex;gap:20px;max-width:900px;width:100%;box-shadow:0 6px 20px rgba(0,0,0,.15)}
+    .avatar img{width:300px;height:300px;border-radius:16px;object-fit:cover}
+    .speech{margin-top:10px;background:white;padding:10px 16px;border-radius:12px;font-weight:600;box-shadow:0 3px 10px rgba(0,0,0,.12)}
+    .start-btn{margin-top:14px;padding:12px 20px;background:#ff7aa8;border:none;color:white;font-weight:700;border-radius:10px;cursor:pointer;font-size:16px}
+    .overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;backdrop-filter:blur(3px)}
+    .card{background:white;width:92%;max-width:620px;padding:20px;border-radius:14px;color:#333;position:relative;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+    .close{position:absolute;right:12px;top:10px;border:none;background:transparent;font-size:22px;cursor:pointer}
+    textarea{width:100%;height:90px;margin-top:10px;border-radius:10px;border:1px solid #ddd;padding:10px;resize:none;font-size:15px}
+    .btn{padding:10px 18px;border:none;background:#ff7aa8;color:white;border-radius:10px;font-weight:700;margin-top:14px;cursor:pointer}
+    .call-btn{margin-top:14px;background:#8b5cf6;padding:10px 18px;border:none;border-radius:10px;color:white;font-weight:700;cursor:pointer;display:none}
+    .row{display:flex;gap:10px;align-items:center}
+    .small{font-size:13px;color:#666;margin-top:8px}
+    @media(max-width:720px){
+  body{padding:10px}
+  .container{flex-direction:column;align-items:center;width:100%;padding:16px}
+  .avatar img{width:180px;height:180px}
+  .card{width:95%;max-width:360px;padding:16px}
+  textarea{height:70px;font-size:14px}
+  .btn,.call-btn{width:100%;text-align:center}
+  h1{font-size:22px;text-align:center}
+  p{font-size:15px;text-align:center}
+}.container{flex-direction:column;align-items:center}}
+  </style>
+</head>
+<body>
+  <!-- áudio relaxante: coloque relax.mp3 na mesma pasta -->
+  <audio id="bgAudio" loop preload="auto">
+    <source src="relax.mp3" type="audio/mpeg">
+  </audio>
+
+  <div class="container">
+    <div class="left">
+      <div class="avatar"><img src="eu.png" alt="Eu em desenho"></div>
+      <div class="speech">Vamos começar, princesa?</div>
+      <button class="start-btn" id="start">Começar</button>
+    </div>
+    <div class="right">
+      <h1>Eu te amo 💗</h1>
+      <p>Respire fundo, coloque os fone e vamos lá...</p>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="overlay" id="overlay">
+    <div class="card fade" id="card">
+      <button class="close" id="close">×</button>
+      <h2 id="title">Oi, meu amor 🌸</h2>
+      <p id="message">Meu amor, poderia me falar 5 coisas que você consegue ver?</p>
+
+      <textarea id="answer" placeholder="Digite aqui..."></textarea>
+
+      <div class="row">
+        <button class="btn" id="next">Próximo</button>
+        <button class="btn" id="finalizar" style="display:none">Finalizar</button>
+        <button class="call-btn" id="call" style="display:none">Ligar para ele 📞</button>
+      </div>
+      
+    </div>
+  </div>
+
+  <script>
+    // elementos
+    const startBtn = document.getElementById('start');
+    const overlay = document.getElementById('overlay');
+    const closeBtn = document.getElementById('close');
+    const nextBtn = document.getElementById('next');
+    const finalizarBtn = document.getElementById('finalizar');
+    const callBtn = document.getElementById('call');
+    const message = document.getElementById('message');
+    const title = document.getElementById('title');
+    const answer = document.getElementById('answer');
+    const card = document.getElementById('card');
+    const audio = document.getElementById('bgAudio');
+
+    // perguntas
+    const steps = [
+      'Meu amor, me fale 5 coisas que você consegue ver ao seu redor.',
+      'Agora me fale 4 coisas que você consegue tocar.',
+      'Perfeito, princesa… agora me fale 3 coisas que você consegue ouvir.',
+      'Meu bem… agora me fale 2 coisas que você consegue cheirar.',
+      'Por último, amor, me fale 1 coisa que você consegue saborear.'
+    ];
+
+    let current = 0;
+    let respostasSalvas = [];
+
+    function showFade(){
+      card.classList.remove('show');
+      void card.offsetWidth; // reflow
+      card.classList.add('show');
+    }
+
+    startBtn.addEventListener('click', ()=>{
+      overlay.style.display = 'flex';
+      try{ audio.volume = 0.35; audio.play().catch(()=>{}); }catch(e){}
+      current = 0; respostasSalvas = [];
+      answer.style.display = 'block'; answer.value = '';
+      nextBtn.style.display = 'inline-block'; finalizarBtn.style.display = 'none'; callBtn.style.display = 'none';
+      message.textContent = steps[current];
+      showFade();
+    });
+
+    closeBtn.addEventListener('click', ()=>{ overlay.style.display = 'none'; try{audio.pause()}catch(e){} });
+
+    nextBtn.addEventListener('click', ()=>{
+      const text = answer.value.trim();
+      if(text.length < 1){ alert('Amor, escreva algo antes 💗'); return; }
+
+      // salvar resposta
+      respostasSalvas.push({pergunta: steps[current], resposta: text});
+      // salvar no localStorage como backup
+      try{ localStorage.setItem('respostas_namorada', JSON.stringify(respostasSalvas)); }catch(e){}
+
+      current++;
+      if(current < steps.length){
+        message.textContent = steps[current];
+        answer.value = '';
+        showFade();
+      } else {
+        // terminou as perguntas
+        message.textContent = 'Você terminou tudo, meu amor… quer enviar suas respostas agora? 💗';
+        answer.style.display = 'none';
+        nextBtn.style.display = 'none';
+        finalizarBtn.style.display = 'inline-block';
+        showFade();
+      }
+    });
+
+    // função que cria e submete um form para o FormSubmit
+    function enviarEmailFormSubmit(){
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = 'https://formsubmit.co/ks705738@gmail.com';
+
+      respostasSalvas.forEach((r,i)=>{
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = `resposta_${i+1}`;
+        input.value = `${r.pergunta} | ${r.resposta}`;
+        form.appendChild(input);
+      });
+
+      // evitar redirecionamento para página externa: redireciona de volta
+      const next = document.createElement('input'); next.type='hidden'; next.name='_next'; next.value=window.location.href; form.appendChild(next);
+      // disable captcha email: (FormSubmit may require verification on first use)
+      document.body.appendChild(form);
+      form.submit();
+    }
+
+    function enviarWhatsApp(){
+      const numero = '556692718965';
+      let texto = 'Respostas da minha princesa:%0A%0A';
+      respostasSalvas.forEach(r=>{ texto += `• ${r.pergunta}: ${r.resposta}%0A`; });
+      window.open(`https://wa.me/${numero}?text=${texto}`, '_blank');
+    }
+
+    finalizarBtn.addEventListener('click', ()=>{
+      // envia email (FormSubmit) e abre WhatsApp
+      enviarEmailFormSubmit();
+      enviarWhatsApp();
+
+      finalizarBtn.style.display = 'none';
+      callBtn.style.display = 'inline-block';
+      // mensagem final
+      message.textContent = 'Pronto! As respostas foram enviadas. Se quiser, fale com ele agora.';
+      showFade();
+    });
+
+    callBtn.addEventListener('click', ()=>{ window.location.href = 'tel:+556692718965'; });
+
+    // acessibilidade: tecla Enter na textarea envia como próximo quando há texto
+    answer.addEventListener('keydown', (e)=>{
+      if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); nextBtn.click(); }
+    });
+  </script>
+</body>
+</html>
